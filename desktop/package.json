@@ -1,0 +1,25 @@
+{
+  "name": "atar-panel-desktop",
+  "version": "1.0.0",
+  "description": "پنل مدیریت اتحادیه عطار",
+  "main": "main.js",
+  "author": "Atar",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ir.atar.panel.desktop",
+    "productName": "Atar Panel",
+    "directories": {"output": "dist", "buildResources": "build"},
+    "files": ["main.js", "server.js", "app/**/*"],
+    "win": {"target": ["portable", "nsis"], "icon": "build/icon.ico"},
+    "portable": {"artifactName": "Atar-Panel-Portable.exe"},
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "پنل مدیریت اتحادیه عطار",
+      "artifactName": "Atar-Panel-Setup.exe"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "ir.atar.panel",
+  "appName": "پنل مدیریت اتحادیه عطار",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f1f5f9"
+  }
+}
