@@ -1,0 +1,72 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android project
+        run: npx cap add android
+
+      - name: Icon, splash, version, status bar color
+        run: |
+          pip install pillow
+          python tools/make_icons.py
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/#3F51B5/#14293b/I; s/#303F9F/#14293b/I" android/app/src/main/res/values/colors.xml || true
+
+      - name: Download latest data.json and assets from the live site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SITE=$(tr -d ' \r\n' < site.txt || true)
+          SITE="$SITE" python tools/fetch_assets.py
+
+      - name: List bundled music
+        run: |
+          python3 -c "import os,json;E=('.mp3','.m4a','.aac','.ogg','.oga','.opus','.wav','.flac');print(json.dumps(sorted(os.path.relpath(os.path.join(d,f),'www/assets').replace(os.sep,'/') for d,_,fs in os.walk('www/assets') for f in fs if f.lower().endswith(E))))" > www/assets/music.json
+          cat www/assets/music.json
+
+      - name: Sync web files
+        run: npx cap sync android
+
+      - name: Use fixed signing key (so new versions install over old ones)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/Atar-Panel.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atar-Panel-APK
+          path: out/Atar-Panel.apk
+          if-no-files-found: error
